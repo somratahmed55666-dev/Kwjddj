@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>Cashmate Mini App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <script async="async" data-cfasync="false" src="//tg-sdk.monetag.com/js/sdk.js" data-zone-id="3058206"></script> 
+
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* ==================================== */
+        /* কাস্টম ডিজাইন CSS */
+        /* ==================================== */
+        :root {
+            --tg-theme-bg-color: #121212; 
+            --tg-theme-text-color: #ffffff;
+            --tg-theme-link-color: #00bfff;
+            --navy-blue: #003366;
+            --dark-card: #002147; 
+            --jhilmili-gradient: linear-gradient(135deg, #1f1f1f 0%, #000000 100%);
+            --footer-bg: #000d1a; 
+            --active-color: #00bfff;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            text-align: center; 
+            margin: 0; 
+            background: var(--jhilmili-gradient);
+            color: var(--tg-theme-text-color); 
+            min-height: 100vh; 
+            padding-bottom: 60px;
+        }
+        .container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            padding: 10px; 
+            box-sizing: border-box; 
+        }
+        h2 { color: white; padding-bottom: 5px; margin-top: 25px; font-size: 1.5em; }
+        .card { 
+            background-color: var(--dark-card);
+            padding: 15px; 
+            border-radius: 12px; 
+            margin-top: 15px; 
+            text-align: left; 
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            border: 1px solid #005090;
+        }
+        .main-button, .action-button, .wallet-btn { 
+            background-color: #3b5998; 
+            color: #ffffff; 
+            padding: 12px 20px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            margin: 5px 0;
+            width: 100%;
+            font-weight: bold;
+        }
+        .wallet-input, .number-input { 
+            width: calc(100% - 22px); 
+            padding: 10px; 
+            margin-bottom: 10px; 
+            border: 1px solid #005090; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            background-color: #0d0d0d;
+            color: #ffffff;
+        }
+        .error { color: #ff6347; margin-top: 10px; font-weight: bold; }
+        
+        /* Tab & Footer Navigation */
+        .tab-content { display: none; padding-bottom: 20px; }
+        .tab-content.active { display: block; }
+        .footer-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--footer-bg);
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            border-top: 1px solid #005090;
+        }
+        .footer-nav button {
+            background: none; border: none; color: var(--tg-theme-hint-color); padding: 10px 0;
+            flex-grow: 1; font-size: 14px; cursor: pointer; transition: color 0.2s;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .footer-nav button.active { color: var(--active-color); }
+        .footer-nav i { font-size: 20px; margin-bottom: 4px; }
+        
+        /* Custom Ad View Styles */
+        .ad-selection-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 20px; }
+        .ad-type-btn { background-color: #0056b3; padding: 15px; border-radius: 10px; font-size: 1.2em; font-weight: bold; }
+        .ad-page-header { background-color: var(--dark-card); padding: 15px; border-radius: 8px; margin-bottom: 10px; }
+        .ad-page-header h3 { margin: 0; color: #00bfff; }
+        .ad-page-header p { margin: 5px 0 0 0; color: #28a745; font-weight: bold; }
+        .ad-view-btn { 
+            background-color: #ffc107; 
+            color: black; 
+            padding: 15px 25px; 
+            font-size: 1.4em; 
+            border-radius: 10px; 
+            margin-top: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        #main-content, #gate-screen, #admin-panel, #admin-login-screen, #ad-selection-screen, #ad-view-screen { display: none; }
+        
+        /* New Admin Login Button on Dashboard */
+        #admin-link-on-dashboard {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #ffc107;
+            font-size: 14px;
+            cursor: pointer;
+            z-index: 100;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+    </style>
+</head>
+<body>
+    <div class="container" style="position: relative;">
+        
+        <div id="gate-screen">
+             <h2 style="color: white;">অ্যাপটি ব্যবহার করার আগে</h2>
+            <p style="color: var(--tg-theme-hint-color);">এই অ্যাপটি ব্যবহার করার জন্য আপনাকে আমাদের টেলিগ্রাম চ্যানেলে যুক্ত হতে হবে।</p>
+            <a href="https://t.me/cashmate66" target="_blank">
+                <button class="main-button" style="background-color: #007bff;">চ্যানেলে যুক্ত হন</button>
+            </a>
+            <p style="margin-top: 20px; color: var(--tg-theme-hint-color);">যুক্ত হওয়ার পর আবার অ্যাপটি খুলুন বা **"প্রবেশ করুন"** বাটনে ক্লিক করুন।</p>
+            <button class="action-button" onclick="checkSubscriptionStatus()">প্রবেশ করুন</button>
+        </div>
+
+        <div id="admin-login-screen" style="padding-top: 50px;">
+             <h2 style="color: white;">🛡️ অ্যাডমিন প্যানেল প্রবেশ</h2>
+            <input type="password" id="admin-password" class="wallet-input" placeholder="পাসওয়ার্ড দিন">
+            <button class="main-button" onclick="attemptAdminLogin()">প্রবেশ করুন</button>
+            <p class="error" id="admin-login-error"></p>
+            <p style="margin-top: 20px;"><a href="#" onclick="hideAdminLogin(event)" style="color: #4a90e2;">ইউজার প্যানেলে ফিরে যান</a></p>
+        </div>
+        
+        <div id="main-content">
+            
+            <a href="#" id="admin-link-on-dashboard" onclick="showAdminLoginFromDashboard(event)">
+                <i class="fas fa-user-shield"></i>
+            </a>
+
+            <div id="dashboard-tab" class="tab-content active">
+                <h2>📊 ড্যাশবোর্ড</h2>
+                
+                <div class="card">
+                    <h3 style="color: white; margin-top: 0;">💵 বর্তমান অ্যাকাউন্ট স্ট্যাটাস</h3>
+                    <div class="balance-info">
+                        <div>
+                            <p style="color: var(--tg-theme-hint-color); margin: 0;">মূল ব্যালেন্স</p>
+                            <p class="value" id="current-balance">৳ 0.00</p>
+                        </div>
+                        <div style="border-left: 1px solid #003050;">
+                            <p style="color: var(--tg-theme-color); margin: 0;">রেফারেল উপার্জন</p>
+                            <p class="value" id="referral-balance-display">৳ 0.00</p>
+                        </div>
+                    </div>
+                     <button class="main-button" id="transferRefBtn" onclick="showTransferModal()" style="background-color: #6f42c1; margin-top: 15px;">রেফারেল ব্যালেন্স ট্রান্সফার</button>
+                </div>
+
+                <div class="card">
+                    <h3 style="color: white; margin-top: 0;">📹 বিজ্ঞাপন দেখুন ও উপার্জন করুন</h3>
+                    <p style="color: var(--tg-theme-hint-color);">প্রতি সফল বিজ্ঞাপনের জন্য পাবেন: ৳6</p>
+                    <button class="main-button" id="viewAdBtn" onclick="showAdSelection()" style="background-color: #28a745;">বিজ্ঞাপন দেখুন</button>
+                    <p class="error" id="ad-status" style="display: none;"></p>
+                </div>
+            </div>
+            
+            <div id="wallet-tab" class="tab-content">
+                <h2>💰 ওয়ালেট ম্যানেজমেন্ট</h2>
+                <div class="wallet-card-container">
+                    <div class="card-header">
+                        <h3>সেভ করা ওয়ালেটসমূহ</h3>
+                        <span id="wallet-count-display" style="font-size: 1.5em; font-weight: bold;">(0/3)</span>
+                    </div>
+                    <div class="withdraw-icon" onclick="showWithdrawModal()">
+                        <i class="fas fa-hand-holding-usd"></i>
+                    </div>
+                    <ul id="wallet-list-display" class="wallet-list">
+                        <li style="color: var(--tg-theme-hint-color);">কোনো ওয়ালেট সেভ করা নেই।</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3 style="color: white; margin-top: 0;">নতুন ওয়ালেট যোগ করুন</h3>
+                    <p id="wallet-status" style="margin-top: 10px; color: #4a90e2; font-weight: bold;">সর্বোচ্চ ৩টি ওয়ালেট যোগ করা যাবে।</p>
+                    <select id="payment-method" class="wallet-input">
+                        <option value="none">পেমেন্ট মাধ্যম নির্বাচন করুন</option>
+                        <option value="bkash">বিকাশ</option>
+                        <option value="nagad">নগদ</option>
+                    </select>
+                    <input type="tel" id="wallet-number-input" class="number-input" 
+                        placeholder="01XXXXXXXXX" 
+                        value="+88" 
+                        maxlength="14" 
+                        oninput="enforceWalletInput(this)"
+                        required>
+                    <button class="wallet-btn" onclick="addWallet()" style="background-color: #00bfff;">ওয়ালেট যোগ করুন</button>
+                </div>
+            </div>
+
+            <div id="referral-tab" class="tab-content">
+                <h2>🤝 আপনার রেফারেল</h2>
+                <div class="card">
+                    <p style="color: var(--tg-theme-hint-color);">আপনার রেফারেল কোড: <span id="user-referral-code" style="color: #00bfff; font-weight: bold;">Loading...</span></p>
+                    <p style="color: var(--tg-theme-hint-color);">আপনার **ইউনিক রেফারেল লিংক**:</p>
+                    <span id="user-referral-link-display" style="display: block; margin: 10px 0; padding: 10px; border: 1px dashed #4a90e2; word-wrap: break-word;">Loading...</span>
+                    <button class="action-button" onclick="copyReferralLink()" style="background-color: #6f42c1;">লিংক কপি করুন</button>
+                    <p>মোট রেফারেল: <span id="current-referrals" style="color: #00bfff; font-weight: bold;">0</span> জন</p>
+                    <p>প্রতি রেফারেলের জন্য পাবেন: <span style="font-weight: bold; color: #00bfff;">৳24</span> (উইথড্রলের সময়)</p>
+                    <p style="color: #ff6347;">উইথড্র করার জন্য **আরো <span id="ref-needed" style="font-weight: bold;">23</span> টি** রেফারেল প্রয়োজন।</p>
+                </div>
+            </div>
+
+
+            <div id="withdraw-modal" style="display: none; padding-top: 20px;">
+                <div class="card" style="background-color: #003050;">
+                    <h2 style="color: white; margin-top: 0;">💸 উইথড্রয়াল রিকুয়েস্ট</h2>
+                    <p style="color: var(--tg-theme-hint-color);">নূন্যতম উইথড্র: ৳500 | সর্বোচ্চ উইথড্র: ৳1000</p>
+                    <label for="withdraw-wallet-select" style="display: block; margin-bottom: 5px;">পেমেন্ট ওয়ালেট নির্বাচন করুন:</label>
+                    <select id="withdraw-wallet-select" class="wallet-input">
+                        <option value="none">প্রথমে ওয়ালেট সেভ করুন</option>
+                    </select>
+                    <input type="number" id="withdraw-amount" class="wallet-input" placeholder="উইথড্র পরিমাণ (৳500-৳1000)">
+                    <p class="error" id="withdraw-error"></p>
+                    <button class="wallet-btn" onclick="requestWithdrawal()" style="background-color: #ffc107; color: black;">উইথড্র রিকুয়েস্ট করুন</button>
+                    <button class="wallet-btn" onclick="hideWithdrawModal()" style="background-color: #dc3545; margin-top: 10px;">বন্ধ করুন</button>
+                </div>
+            </div>
+
+            <div id="transfer-modal" style="display: none; padding-top: 20px;">
+                <div class="card" style="background-color: #003050;">
+                    <h2 style="color: white; margin-top: 0;">🔄 রেফারেল ব্যালেন্স ট্রান্সফার</h2>
+                    <p style="color: var(--tg-theme-hint-color);">আপনার রেফারেল ব্যালেন্স: <span id="ref-current-balance" style="color: #00bfff; font-weight: bold;">৳ 0.00</span></p>
+                    <p style="color: #ff6347;">**নোট:** ট্রান্সফার করার জন্য কোনো রিকোয়ারমেন্ট নেই।</p>
+                    
+                    <input type="number" id="transfer-amount-input" class="wallet-input" placeholder="ট্রান্সফার করার পরিমাণ">
+                    <p class="error" id="transfer-error"></p>
+                    <button class="wallet-btn" onclick="transferReferralBalance()" style="background-color: #6f42c1;">ট্রান্সফার করুন</button>
+                    <button class="wallet-btn" onclick="hideTransferModal()" style="background-color: #dc3545; margin-top: 10px;">বন্ধ করুন</button>
+                </div>
+            </div>
+            
+            <div class="footer-nav">
+                <button id="nav-dashboard" class="active" onclick="switchTab('dashboard')">
+                    <i class="fas fa-home"></i> ড্যাশবোর্ড
+                </button>
+                <button id="nav-wallet" onclick="switchTab('wallet')">
+                    <i class="fas fa-wallet"></i> ওয়ালেট
+                </button>
+                <button id="nav-referral" onclick="switchTab('referral')">
+                    <i class="fas fa-users"></i> রেফারেল
+                </button>
+            </div>
+        </div>
+        
+        <div id="admin-panel">
+            <h1>🛡️ অ্যাডমিন ড্যাশবোর্ড</h1>
+            <div class="card" style="background-color: #1e1e1e;">
+                <button class="action-button" onclick="loadWithdrawals()">উইথড্র রিকুয়েস্ট রিফ্রেশ করুন</button>
+                <h2 style="margin-top: 15px;">উইথড্র রিকোয়েস্টসমূহ</h2>
+                <div style="background-color: #121212; padding: 10px; border-radius: 8px;">
+                    <ul id="withdrawal-requests" style="list-style: none; padding: 0;">
+                        <li style="color: var(--tg-theme-hint-color);">কোনো রিকোয়েস্ট নেই।</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="margin-top: 20px;"><a href="#" onclick="hideAdminPanel(event)" style="color: #4a90e2;">ইউজার প্যানেলে ফিরে যান</a></p>
+        </div>
+
+        <div id="ad-selection-screen">
+            <h2>📹 বিজ্ঞাপন প্ল্যাটফর্ম নির্বাচন করুন</h2>
+            <div class="ad-selection-grid">
+                <button class="ad-type-btn" onclick="showAdView('monetag')">
+                    <i class="fas fa-play-circle"></i> **Monetag Ad** (৳6)
+                </button>
+                <button class="ad-type-btn" onclick="showAdView('google')">
+                    <i class="fab fa-google"></i> Google Ad (৳6) - ডেমো
+                </button>
+                <button class="ad-type-btn" onclick="showAdView('adstera')">
+                    <i class="fas fa-ad"></i> Adsterra Ad (৳6) - ডেমো
+                </button>
+            </div>
+            <button class="action-button" onclick="resetAdViewAndGoToDashboard()" style="background-color: #dc3545; margin-top: 30px;">ফিরে যান</button>
+        </div>
+
+        <div id="ad-view-screen">
+             <div class="ad-page-header">
+                <h3 id="ad-header-title">Ad Provider Name</h3>
+                <p id="ad-header-payout">প্রতি অ্যাড ৳6</p>
+            </div>
+            <p style="color: var(--tg-theme-hint-color);">**বিজ্ঞাপন দেখা শেষ হলে বা বন্ধ করলে আপনার ব্যালেন্স যোগ হবে।**</p>
+
+            <button class="ad-view-btn" id="ad-show-button" onclick="startAdProcess()">
+                বিজ্ঞাপন শুরু করুন
+            </button>
+            <p class="error" id="ad-view-status" style="display: none;"></p>
+
+            <button class="action-button" onclick="resetAdViewAndGoToDashboard()" style="background-color: #dc3545; margin-top: 30px;">ফিরে যান</button>
+        </div>
+
+    </div>
+
+    <script>
+        // ======================================================
+        // FIREBASE INITIALIZATION & CONFIG
+        // ======================================================
+        const firebaseConfig = {
+            // 🔥 আপনার Firebase API Key 
+            apiKey: "AIzaSyCQiJMQrW-nxbF10TcPzyKnsVoqW4QKnJg", 
+            authDomain: "cash-mate-3dccc.firebaseapp.com",
+            projectId: "cash-mate-3dccc",
+            databaseURL: "https://cash-mate-3dccc-default-rtdb.asia-southeast1.firebasedatabase.app",
+            storageBucket: "cash-mate-3dccc.firebasestorage.app",
+            messagingSenderId: "927592872113",
+            appId: "1:927592872113:web:ad6d90632d2b7585c20a90",
+            measurementId: "G-C4JNW950XL"
+        };
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = firebase.database(app); 
+        const dbRefFunc = database.ref.bind(database);
+        
+        // ======================================================
+        // কনফিগারেশন ও গ্লোবাল ভ্যারিয়েবল (⚠️ এগুলো পরিবর্তন করুন)
+        // ======================================================
+        const YOUR_BOT_USERNAME = "cash_mate1_bot"; 
+        const ADMIN_TELEGRAM_ID = "7156752824"; // 🟢 আপনার অ্যাডমিন টেলিগ্রাম ID
+        const ADMIN_PASSWORD = "Nokia123456";
+        const MONETAG_ZONE_ID = "3058206"; // 🟢 আপনার Monetag Zone ID
+        
+        // ⚠️ আপনার Adsterra/Google Direct Link এখানে বসান 
+        const GOOGLE_AD_LINK = "https://somratahmed55666-dev.github.io/Main-Bot/"; 
+        const ADSTERRA_DIRECT_LINK = "https://somratahmed55666-dev.github.io/Main-Bot/"; 
+        
+        const SUBSCRIPTION_KEY = 'cashmate_subscribed'; // LocalStorage Key
+
+        const MIN_REFERRALS_FOR_WITHDRAW = 23;
+        const EARN_PER_AD = 6; 
+        const EARN_PER_REFERRAL = 24;
+        const MIN_WITHDRAW = 500; 
+        const MAX_WITHDRAW = 1000; 
+        const MAX_WALLETS = 3; 
+
+        let tgUserId = null; 
+        let userData = { balance: 0, referrals: 0, wallets: [] }; 
+        let dbRef = null; 
+        let adWatchedSuccessfully = false; 
+        let currentAdProvider = '';
+
+        // ======================================================
+        // CORE FIREBASE & ডেটা সেভিং লজিক
+        // ======================================================
+
+        function createAutoReferralID(newUserId) {
+             const userRef = dbRefFunc('user_id_map');
+             userRef.child(newUserId).once('value', (snapshot) => {
+                 if (!snapshot.exists()) {
+                     const countRef = dbRefFunc('user_count');
+                     countRef.transaction((currentCount) => {
+                         const nextId = (currentCount || 0) + 1;
+                         userRef.child(newUserId).set(nextId);
+                         return nextId;
+                     }, (error, committed, snapshot) => {
+                         if (error) { console.error("Referral ID creation failed:", error); }
+                         else if (committed) { updateUI(); } // সফল হলে UI আপডেট
+                     });
+                 } else {
+                     updateUI(); // আইডি আগে থেকেই থাকলে UI আপডেট
+                 }
+             });
+        }
+        
+        function initializeFirebase() {
+            if (!tgUserId) return; 
+            dbRef = dbRefFunc('users/' + tgUserId);
+            
+            // 🔥 ফিক্স: রেফারেল লিংক নিশ্চিত করার জন্য সব সময় চেক করা হচ্ছে
+            createAutoReferralID(tgUserId); 
+            
+            dbRef.once('value').then((snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    userData = {
+                        balance: data
